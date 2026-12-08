@@ -35,10 +35,8 @@ struct ProjectEntry: Identifiable, Hashable {
   var created: Date?
   /// What Live recorded when it created the project.
   var info: ProjectInfo?
-  /// Sets moved into the project's Archive folder: kept, not shown or counted.
+  /// Sets tagged Archived: kept where they are for reference, not shown or counted.
   var archived: [URL] = []
-
-  var archiveFolder: URL { url.appendingPathComponent(LibraryDiscovery.archiveFolderName) }
 
   var id: URL { url }
   /// Live names project folders "<name> Project".
@@ -54,11 +52,17 @@ enum LibraryDiscovery {
   /// suggests when a device became an AU.
   static let copySuffixes = [convertedSuffix, "-converted"]
   private static let projectMarker = "Ableton Project Info"
-  /// Inside a project: sets kept for reference, which the library leaves alone.
-  static let archiveFolderName = "Archive"
+  /// The Finder tag on sets kept for reference, which the library leaves alone.
+  /// A tag, not a folder: a set that moves can lose samples it finds through a
+  /// path relative to its own folder.
+  static let archivedTag = "Archived"
   private static let keys: Set<URLResourceKey> = [
-    .isDirectoryKey, .contentModificationDateKey, .creationDateKey, .fileSizeKey,
+    .isDirectoryKey, .contentModificationDateKey, .creationDateKey, .fileSizeKey, .tagNamesKey,
   ]
+
+  static func isArchived(_ url: URL) -> Bool {
+    (try? url.resourceValues(forKeys: [.tagNamesKey]).tagNames)?.contains(archivedTag) == true
+  }
 
   /// The projects in a folder: the folder itself when it's a project, or else the
   /// project folders inside it. Empty when there are none.
@@ -74,7 +78,9 @@ enum LibraryDiscovery {
 
   /// Sets sit directly in the project folder, so `Backup` is skipped naturally.
   private static func project(at url: URL) -> ProjectEntry? {
-    let files = contents(of: url).filter { $0.pathExtension == "als" }
+    let all = contents(of: url).filter { $0.pathExtension == "als" }
+    let archived = all.filter(isArchived)
+    let files = all.filter { !archived.contains($0) }
     let names = Set(files.map { $0.deletingPathExtension().lastPathComponent })
     let sets = files.compactMap { file -> LiveSetEntry? in
       let name = file.deletingPathExtension().lastPathComponent
@@ -83,7 +89,7 @@ enum LibraryDiscovery {
         return nil
       }
       let copy = copySuffixes.lazy.map { url.appendingPathComponent(name + $0 + ".als") }
-        .first { FileManager.default.fileExists(atPath: $0.path) }
+        .first { files.contains($0) }
       let values = try? file.resourceValues(forKeys: keys)
       return LiveSetEntry(
         url: file, copyURL: copy, copyIsCurrent: copy.map { isCurrent($0, for: file) } ?? false,
@@ -93,9 +99,9 @@ enum LibraryDiscovery {
     guard !sets.isEmpty else { return nil }
     return ProjectEntry(url: url, sets: sets, created: try? url.resourceValues(forKeys: keys).creationDate,
                         info: ProjectInfo(projectFolder: url),
-                        archived: contents(of: url.appendingPathComponent(archiveFolderName))
-                          .filter { $0.pathExtension == "als" }
-                          .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending })
+                        archived: archived.sorted {
+                          $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending
+                        })
   }
 
   /// A conversion older than its original no longer reflects it.

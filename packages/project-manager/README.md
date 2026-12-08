@@ -50,12 +50,12 @@ double-click one for which sets those are, in a HUD panel, and Show in Finder fo
 its bundle. Every table's columns can be shown or hidden
 from its header's context menu.
 
-**Archive** (a set's context menu, in the sidebar or a table) moves a set, and its
-fixed copy, into its project's `Archive` folder: kept for reference, unchanged, and
-no longer shown, counted or fixed. A project keeps at least one set. A set that
-finds samples through a path relative to its own folder may not find them from one
-folder down, so the app says how many before archiving such a set. The project page
-counts archived sets and opens the folder; to restore one, move it back and rescan.
+**Archive** (a set's context menu, in the sidebar or a table) gives a set, and its
+fixed copy, the Finder tag "Archived": kept where it is for reference, unchanged, and
+no longer shown, counted or fixed. A tag rather than a folder, because sets saved
+before Live 11 find many samples through paths relative to their own folder, which
+moving would break. A project keeps at least one set. The project page counts
+archived sets and shows them in Finder; remove the tag there and rescan to restore one.
 
 Statuses come from a fast byte scan of each set, cached by file date and size;
 File › Rescan picks up changes.
@@ -261,7 +261,7 @@ swift run ProjectManager --selftest "/path/to/Set.als"
 # headless library check: discovers a folder, prints status counts and missing
 # samples (--list-missing lists them), and compares the fast scanner against the
 # DOM extractor for every set:
-swift run ProjectManager --selftest-library "/path/to/Projects"  # --archive-impact: which sets would lose samples if archived
+swift run ProjectManager --selftest-library "/path/to/Projects"
 
 # a set page's plan, and with --out the fixed copy it saves (--replace picks
 # every available replacement):

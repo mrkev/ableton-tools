@@ -173,7 +173,7 @@ private struct CopyRow: View {
 }
 
 
-/// Moves sets into their project's Archive folder.
+/// Tags sets Archived, so the library leaves them alone.
 struct ArchiveButton: View {
   @EnvironmentObject var app: AppModel
   let sets: [LiveSetEntry]
@@ -181,7 +181,7 @@ struct ArchiveButton: View {
   var body: some View {
     Button(sets.count == 1 ? "Archive" : "Archive \(sets.count) Sets") { app.archive(sets) }
       .disabled(!app.canArchive(sets))
-      .help(app.canArchive(sets) ? "Move to the project's Archive folder, where the library leaves it alone"
+      .help(app.canArchive(sets) ? "Tag it Archived: kept where it is, and no longer shown or counted"
             : "A project keeps at least one set")
   }
 }

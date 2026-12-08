@@ -37,8 +37,8 @@ struct SetsPage: View {
       }
       Spacer()
       if let projectEntry, !projectEntry.archived.isEmpty {
-        Button("Open Archive") { NSWorkspace.shared.open(projectEntry.archiveFolder) }
-          .help("Sets kept for reference. Move one back to the project folder and rescan to restore it.")
+        Button("Show Archived") { NSWorkspace.shared.activateFileViewerSelecting(projectEntry.archived) }
+          .help("Sets tagged Archived, kept for reference. Remove the tag in Finder and rescan to restore one.")
       }
       if let url = projectEntry?.url ?? app.root {
         Button("Open Folder") { NSWorkspace.shared.open(url) }
