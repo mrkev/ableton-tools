@@ -149,6 +149,14 @@ struct LiveLocations: Sendable {
     }
   }
 
+  /// How many of a set's samples would be found with the set at `setURL`.
+  func foundCount(in scan: LiveSetScan, setURL: URL) -> Int {
+    let folder = setURL.deletingLastPathComponent()
+    return scan.samples.filter { sample in
+      candidates(for: sample, setFolder: folder).contains { FileManager.default.fileExists(atPath: $0) }
+    }.count
+  }
+
   /// Which of Live's places a found sample is in.
   private func location(of path: String, project: URL) -> String {
     func under(_ folder: URL?) -> Bool {

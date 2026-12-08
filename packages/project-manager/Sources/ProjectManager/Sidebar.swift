@@ -129,7 +129,11 @@ private struct SetRow: View {
       }
     }
     .help(status.detail)
-    .contextMenu { SetRowMenu(url: set.url) }
+    .contextMenu {
+      SetRowMenu(url: set.url)
+      Divider()
+      ArchiveButton(sets: [set])
+    }
     .tag(SidebarItem.set(set.url))
     .id(SidebarItem.set(set.url))
   }
@@ -168,3 +172,16 @@ private struct CopyRow: View {
   }
 }
 
+
+/// Moves sets into their project's Archive folder.
+struct ArchiveButton: View {
+  @EnvironmentObject var app: AppModel
+  let sets: [LiveSetEntry]
+
+  var body: some View {
+    Button(sets.count == 1 ? "Archive" : "Archive \(sets.count) Sets") { app.archive(sets) }
+      .disabled(!app.canArchive(sets))
+      .help(app.canArchive(sets) ? "Move to the project's Archive folder, where the library leaves it alone"
+            : "A project keeps at least one set")
+  }
+}

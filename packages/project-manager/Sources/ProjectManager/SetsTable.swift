@@ -103,6 +103,8 @@ struct SetsTable: View {
           app.presentBatch(for: app.allSets.filter { urls.contains($0.url) }, title: "\(urls.count) sets")
         }
       }
+      Divider()
+      ArchiveButton(sets: app.allSets.filter { urls.contains($0.url) })
     } primaryAction: { urls in
       if let url = urls.first { app.reveal(url) }
     }

@@ -249,6 +249,70 @@ final class AppModel: ObservableObject {
     return total
   }
 
+  // MARK: Archive
+
+  /// Whether `sets` can be archived: each project keeps at least one set, or it
+  /// would vanish from the library.
+  func canArchive(_ sets: [LiveSetEntry]) -> Bool {
+    guard !sets.isEmpty, !catalogs.isHostingPlugins else { return false }
+    let chosen = Set(sets.map(\.url))
+    return projects.allSatisfy { project in !project.sets.allSatisfy { chosen.contains($0.url) } }
+  }
+
+  /// Moves sets, with their fixed copies, into their project's Archive folder,
+  /// where the library doesn't look: they're kept for reference, and no longer
+  /// shown, counted or fixed. Nothing in them is changed.
+  func archive(_ sets: [LiveSetEntry]) {
+    guard canArchive(sets) else { return }
+    let files = sets.flatMap { [$0.url] + ($0.copyURL.map { [$0] } ?? []) }
+    func destination(_ url: URL) -> URL {
+      url.deletingLastPathComponent().appendingPathComponent(LibraryDiscovery.archiveFolderName)
+        .appendingPathComponent(url.lastPathComponent)
+    }
+    // A set can find samples through a path relative to its own folder, which one
+    // folder down no longer leads to them. Say so before moving.
+    let locations = LiveLocations.current()
+    let lost = files.reduce(0) { total, url in
+      guard let scan = scans[url] else { return total }
+      return total + max(0, locations.foundCount(in: scan, setURL: url)
+        - locations.foundCount(in: scan, setURL: destination(url)))
+    }
+    if lost > 0 {
+      let alert = NSAlert()
+      alert.messageText = sets.count == 1 ? "Archive “\(sets[0].name)”?" : "Archive \(sets.count) sets?"
+      alert.informativeText = "\(plural(lost, "sample")) \(lost == 1 ? "is" : "are") found through a path relative "
+        + "to the set's folder. From the Archive folder Live may not find \(lost == 1 ? "it" : "them") when you open "
+        + "the set there; its File Manager can relink them."
+      alert.addButton(withTitle: "Archive")
+      alert.addButton(withTitle: "Cancel")
+      guard alert.runModal() == .alertFirstButtonReturn else { return }
+    }
+
+    var failures: [String] = []
+    for url in files {
+      let target = destination(url)
+      do {
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: url, to: target)
+      } catch {
+        failures.append("\(url.lastPathComponent): \(error.localizedDescription)")
+      }
+      setModels[url] = nil
+    }
+    // Whatever showed an archived set shows its project instead.
+    let moved = Set(files)
+    if selection.contains(where: { if case .set(let url) = $0 { moved.contains(url) } else { false } }) {
+      selection = context(for: sets[0].url).project.map { [.project($0.url)] } ?? [.overview]
+    }
+    rescan()
+    if !failures.isEmpty {
+      let alert = NSAlert()
+      alert.messageText = "Some files couldn't be archived"
+      alert.informativeText = failures.joined(separator: "\n")
+      alert.runModal()
+    }
+  }
+
   // MARK: Batch conversion
 
   func startBatch(sets: [LiveSetEntry], destination: BatchDestination) {

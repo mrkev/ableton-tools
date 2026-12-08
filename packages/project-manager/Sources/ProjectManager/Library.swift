@@ -35,6 +35,10 @@ struct ProjectEntry: Identifiable, Hashable {
   var created: Date?
   /// What Live recorded when it created the project.
   var info: ProjectInfo?
+  /// Sets moved into the project's Archive folder: kept, not shown or counted.
+  var archived: [URL] = []
+
+  var archiveFolder: URL { url.appendingPathComponent(LibraryDiscovery.archiveFolderName) }
 
   var id: URL { url }
   /// Live names project folders "<name> Project".
@@ -50,6 +54,8 @@ enum LibraryDiscovery {
   /// suggests when a device became an AU.
   static let copySuffixes = [convertedSuffix, "-converted"]
   private static let projectMarker = "Ableton Project Info"
+  /// Inside a project: sets kept for reference, which the library leaves alone.
+  static let archiveFolderName = "Archive"
   private static let keys: Set<URLResourceKey> = [
     .isDirectoryKey, .contentModificationDateKey, .creationDateKey, .fileSizeKey,
   ]
@@ -86,7 +92,10 @@ enum LibraryDiscovery {
     .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     guard !sets.isEmpty else { return nil }
     return ProjectEntry(url: url, sets: sets, created: try? url.resourceValues(forKeys: keys).creationDate,
-                        info: ProjectInfo(projectFolder: url))
+                        info: ProjectInfo(projectFolder: url),
+                        archived: contents(of: url.appendingPathComponent(archiveFolderName))
+                          .filter { $0.pathExtension == "als" }
+                          .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending })
   }
 
   /// A conversion older than its original no longer reflects it.

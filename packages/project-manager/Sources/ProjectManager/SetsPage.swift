@@ -36,6 +36,10 @@ struct SetsPage: View {
         Text(subtitle(sets: sets)).foregroundStyle(.secondary)
       }
       Spacer()
+      if let projectEntry, !projectEntry.archived.isEmpty {
+        Button("Open Archive") { NSWorkspace.shared.open(projectEntry.archiveFolder) }
+          .help("Sets kept for reference. Move one back to the project folder and rescan to restore it.")
+      }
       if let url = projectEntry?.url ?? app.root {
         Button("Open Folder") { NSWorkspace.shared.open(url) }
           .help("Open this folder in Finder")
@@ -45,6 +49,8 @@ struct SetsPage: View {
 
   private func subtitle(sets: [LiveSetEntry]) -> String {
     var parts = [plural(sets.count, "set")]
+    let archived = (projectEntry.map { [$0] } ?? app.projects).reduce(0) { $0 + $1.archived.count }
+    if archived > 0 { parts.append("\(archived) archived") }
     if let projectEntry {
       if let size = app.projectSizes[projectEntry.url] {
         parts.append(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))

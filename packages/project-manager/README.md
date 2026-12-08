@@ -50,6 +50,13 @@ double-click one for which sets those are, in a HUD panel, and Show in Finder fo
 its bundle. Every table's columns can be shown or hidden
 from its header's context menu.
 
+**Archive** (a set's context menu, in the sidebar or a table) moves a set, and its
+fixed copy, into its project's `Archive` folder: kept for reference, unchanged, and
+no longer shown, counted or fixed. A project keeps at least one set. A set that
+finds samples through a path relative to its own folder may not find them from one
+folder down, so the app says how many before archiving such a set. The project page
+counts archived sets and opens the folder; to restore one, move it back and rescan.
+
 Statuses come from a fast byte scan of each set, cached by file date and size;
 File › Rescan picks up changes.
 
