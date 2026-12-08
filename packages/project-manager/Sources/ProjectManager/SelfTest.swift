@@ -32,6 +32,9 @@ enum SelfTest {
     let index = SampleIndex.build(locations)
     var namesakes = 0
     let listMissing = CommandLine.arguments.contains("--list-missing")
+    // Which sets would lose samples if archived (moved one folder down).
+    let archiveImpact = CommandLine.arguments.contains("--archive-impact")
+    var archiveLosses: [(set: String, creator: String, lost: Int, of: Int)] = []
     var setsMissing = 0, filesMissing = 0, freezeMissing = 0, noTempo = 0
     var opensIn: [String: Int] = [:]
     for set in sets {
@@ -53,6 +56,12 @@ enum SelfTest {
         let preferred = LiveApps.preferred(forCreator: scan.creator)
         let later = LiveApps.compatible(withCreator: scan.creator).filter { $0 != preferred }.map(\.name)
         opensIn[(preferred?.name ?? "no Live") + (later.isEmpty ? "" : " (or \(later.joined(separator: ", ")))"), default: 0] += 1
+        if archiveImpact {
+          let archived = set.url.deletingLastPathComponent().appendingPathComponent(LibraryDiscovery.archiveFolderName)
+            .appendingPathComponent(set.url.lastPathComponent)
+          let lost = locations.foundCount(in: scan, setURL: set.url) - locations.foundCount(in: scan, setURL: archived)
+          archiveLosses.append((set.url.lastPathComponent, scan.creator, lost, scan.samples.count))
+        }
         if listMissing && !real.isEmpty {
           print("  \(set.url.lastPathComponent): \(scan.samples.count) samples, \(real.count) missing")
           for m in real.prefix(5) { print("    \(m.state == .relinkable ? "≈ " : "")\(m.path)") }
@@ -92,6 +101,17 @@ enum SelfTest {
         unreadable += 1
         print("  ✗ \(set.url.lastPathComponent): \(error)")
       }
+    }
+    if archiveImpact {
+      let losing = archiveLosses.filter { $0.lost > 0 }
+      print("  archive impact: \(losing.count) of \(archiveLosses.count) sets would lose samples one folder down")
+      let byMajor = Dictionary(grouping: archiveLosses, by: { LiveVersion($0.creator)?.major ?? 0 })
+      for major in byMajor.keys.sorted() {
+        let group = byMajor[major]!
+        print("    saved by Live \(major): \(group.filter { $0.lost > 0 }.count) of \(group.count) sets, "
+          + "\(group.map(\.lost).reduce(0, +)) samples")
+      }
+      for l in losing.sorted(by: { $0.lost > $1.lost }).prefix(8) { print("    \(l.set): \(l.lost) of \(l.of)") }
     }
     for kind in SetStatus.Kind.allCases where counts[kind] != nil {
       print("  \(kind.title): \(counts[kind]!)")

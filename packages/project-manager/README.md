@@ -261,7 +261,7 @@ swift run ProjectManager --selftest "/path/to/Set.als"
 # headless library check: discovers a folder, prints status counts and missing
 # samples (--list-missing lists them), and compares the fast scanner against the
 # DOM extractor for every set:
-swift run ProjectManager --selftest-library "/path/to/Projects"
+swift run ProjectManager --selftest-library "/path/to/Projects"  # --archive-impact: which sets would lose samples if archived
 
 # a set page's plan, and with --out the fixed copy it saves (--replace picks
 # every available replacement):
